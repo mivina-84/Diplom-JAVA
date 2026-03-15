@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageName} ?: 'Бронирование'">Бронирование</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/main.js" defer></script>
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <div class="header__inner">
+                <a class="header__logo" href="/">
+                    <h1>🏨 Бронирование отелей</h1>
+                </a>
+                <nav class="header__nav">
+                    <a th:href="@{/home/hotels}" class="nav__link">Отели</a>
+                    <a th:href="@{/home/people}" class="nav__link">Люди</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="form-page" th:if="${hotel != null}">
+                <div class="form-page__header">
+                    <h2>Бронирование отеля</h2>
+                    <p th:text="'Отель: ' + ${hotel.name}">Отель: Название</p>
+                </div>
+
+                <!-- Информация о датах -->
+                <div class="booking-dates-info" th:if="${checkInDate != null and checkOutDate != null}">
+                    <p class="booking-dates-text">
+                        Вы бронируете отель с 
+                        <span id="displayCheckInDate" th:data-date="${checkInDate}"></span>
+                        по 
+                        <span id="displayCheckOutDate" th:data-date="${checkOutDate}"></span>
+                    </p>
+                </div>
+
+                <div class="form-page__content">
+                    <form method="post" th:action="@{/home/hotels/{id}/book(id=${hotel.id})}" class="hotel-form-page" id="bookingForm" th:object="${person}">
+                        <!-- Скрытые поля для дат (только если даты переданы) -->
+                        <input type="hidden" id="checkInDate" name="checkInDate" th:value="${checkInDate}" th:if="${checkInDate != null}">
+                        <input type="hidden" id="checkOutDate" name="checkOutDate" th:value="${checkOutDate}" th:if="${checkOutDate != null}">
+                        
+                        <div class="form-group">
+                            <label for="name">Имя *</label>
+                            <input type="text" id="name" name="name" class="form-input" th:field="*{name}" required 
+                                   minlength="2" maxlength="50" 
+                                   placeholder="Введите ваше имя">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('name')}" th:errors="*{name}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="surname">Фамилия *</label>
+                            <input type="text" id="surname" name="surname" class="form-input" th:field="*{surname}" required 
+                                   minlength="2" maxlength="50" 
+                                   placeholder="Введите вашу фамилию">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('surname')}" th:errors="*{surname}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="phone">Телефон *</label>
+                            <input type="text" id="phone" name="phone" class="form-input" th:field="*{phone}" required 
+                                   maxlength="50"
+                                   placeholder="+7 (___) ___-__-__">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email">Email *</label>
+                            <input type="email" id="email" name="email" class="form-input" th:field="*{email}" required 
+                                   placeholder="Введите ваш email">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('email')}" th:errors="*{email}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="roomNumber">Номер комнаты</label>
+                            <select id="roomNumber" name="roomNumber" class="form-input" th:field="*{roomNumber}">
+                                <option value="">Автоматический выбор</option>
+                                <option th:each="room : ${availableRooms}" 
+                                        th:value="${room}" 
+                                        th:text="'Комната ' + ${room}">
+                                    Комната
+                                </option>
+                            </select>
+                            <span class="form-hint">Если не указан, будет выбран первый доступный номер</span>
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('roomNumber')}" th:errors="*{roomNumber}"></span>
+                        </div>
+                        
+                        <div class="form-page__actions">
+                            <button type="submit" class="btn btn--primary">Забронировать</button>
+                            <a th:href="@{/home/hotels/{id}(id=${hotel.id})}" class="btn btn--secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__inner">
+                <div class="footer__section">
+                    <h4>Бронирование отелей</h4>
+                    <p>Лучший выбор для бронирования отелей</p>
+                </div>
+                <div class="footer__section">
+                    <h4>Навигация</h4>
+                    <ul>
+                        <li><a th:href="@{/home/hotels}">Отели</a></li>
+                        <li><a th:href="@{/home/people}">Люди</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>
+

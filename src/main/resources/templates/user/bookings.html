@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет — Мои бронирования</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="header__inner">
+            <a class="header__logo" href="/">
+                <span class="header__logo-mark">БО</span>
+                <div class="header__logo-text">
+                    <h1>Бронирование отелей</h1>
+                    <span>Личный кабинет пользователя</span>
+                </div>
+            </a>
+
+            <div class="header__actions">
+                <div class="header-user">
+                    <a th:href="@{/}" class="nav__link">Поиск отелей</a>
+                    <form th:action="@{/auth/logout}" method="post">
+                        <button type="submit" class="btn btn--secondary header-login__btn">
+                            Выйти
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="main">
+    <div class="container">
+        <div class="section">
+            <h2 class="section__title">Мои бронирования</h2>
+            <p class="section__subtitle">
+                Здесь отображаются забронированные отели, даты проживания и стоимость.
+            </p>
+
+            <!-- Сообщения об успехе/ошибке после попытки бронирования -->
+            <div th:if="${successMessage != null}" class="alert alert-success">
+                <span th:text="${successMessage}">Бронирование успешно создано.</span>
+            </div>
+            <div th:if="${errorMessage != null}" class="alert alert-error">
+                <span th:text="${errorMessage}">Не удалось создать бронирование.</span>
+            </div>
+
+            <!-- Небольшая диагностика: выводим количество найденных бронирований -->
+            <p th:if="${bookings != null}" class="section__subtitle">
+                Всего найдено бронирований: <strong th:text="${#lists.size(bookings)}">0</strong>
+            </p>
+
+            <div th:if="${bookings != null and !bookings.isEmpty()}" class="bookings-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Отель</th>
+                            <th>Даты</th>
+                            <th>Гостей</th>
+                            <th>Стоимость</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="booking : ${bookings}">
+                            <td>
+                                <div class="booked-hotel" th:if="${booking.hotel != null}">
+                                    <a class="hotel-link"
+                                       th:href="@{/home/hotels/{id}(id=${booking.hotel.id})}">
+                                        <strong th:text="${booking.hotel.name}">Отель</strong>
+                                    </a>
+                                </div>
+                                <span class="no-hotel" th:if="${booking.hotel == null}">
+                                    Отель не указан
+                                </span>
+                            </td>
+                            <td>
+                                <span th:text="${#temporals.format(booking.checkInDate, 'dd.MM.yyyy')}">01.01.2026</span>
+                                —
+                                <span th:text="${#temporals.format(booking.checkOutDate, 'dd.MM.yyyy')}">05.01.2026</span>
+                            </td>
+                            <td th:text="${booking.guests}">2</td>
+                            <td th:text="${booking.totalPrice} + ' ₽'">15000 ₽</td>
+                            <td>
+                                <div class="table-actions">
+                                    <form th:action="@{/user/bookings/{id}/cancel(id=${booking.id})}"
+                                          method="post"
+                                          th:onsubmit="return confirm('Вы уверены, что хотите отменить бронирование?');">
+                                        <input type="hidden" name="reason" value=""/>
+                                        <button type="submit" class="btn btn--danger btn--small">
+                                            Отменить
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${bookings == null or bookings.isEmpty()}" class="empty-state">
+                <div class="empty-state__icon">🧳</div>
+                <h3 class="empty-state__title">У вас пока нет бронирований</h3>
+                <p class="empty-state__text">
+                    Найдите подходящий отель и забронируйте его онлайн.
+                </p>
+                <a th:href="@{/}" class="btn btn--primary">Найти отель</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer__inner">
+            <div class="footer__section">
+                <h4>Бронирование отелей</h4>
+                <p>Лучший выбор для бронирования отелей</p>
+            </div>
+            <div class="footer__section">
+                <h4>Навигация</h4>
+                <ul>
+                    <li><a th:href="@{/}">Отели</a></li>
+                </ul>
+            </div>
+            <div class="footer__section">
+                <h4>Контакты</h4>
+                <p>Email: info@hotels.ru</p>
+                <p>Телефон: +7 (999) 123-45-67</p>
+            </div>
+        </div>
+        <div class="footer__bottom">
+            <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
+
+

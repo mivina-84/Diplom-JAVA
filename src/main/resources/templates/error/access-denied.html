@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Доступ запрещен</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="header__inner">
+            <a class="header__logo" href="/">
+                <span class="header__logo-mark">NH</span>
+                <div class="header__logo-text">
+                    <h1>Бронирование отелей</h1>
+                </div>
+            </a>
+            <nav class="header__nav">
+                <a th:href="@{/}" class="nav__link">Главная</a>
+            </nav>
+        </div>
+    </div>
+</header>
+
+<main class="main">
+    <div class="container">
+        <section class="section">
+            <div class="empty-state" style="text-align: center; padding: 4rem 0;">
+                <div class="empty-state__icon" style="font-size: 4rem;">🚫</div>
+                <h2 class="empty-state__title">Доступ запрещен</h2>
+                <p class="empty-state__text">
+                    У вас нет прав для доступа к этой странице.
+                </p>
+                <div style="margin-top: 2rem;">
+                    <a th:href="@{/}" class="btn btn--primary">Вернуться на главную</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer__inner">
+            <div class="footer__section">
+                <h4>Бронирование отелей</h4>
+                <p>Лучший выбор для бронирования отелей</p>
+            </div>
+            <div class="footer__section">
+                <h4>Навигация</h4>
+                <ul>
+                    <li><a th:href="@{/}">Отели</a></li>
+                </ul>
+            </div>
+            <div class="footer__section">
+                <h4>Контакты</h4>
+                <p>Email: info@hotels.ru</p>
+                <p>Телефон: +7 (999) 123-45-67</p>
+            </div>
+        </div>
+        <div class="footer__bottom">
+            <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
+

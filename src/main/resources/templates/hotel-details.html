@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageName} ?: 'Отель'">Отель</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <div class="header__inner">
+                <a class="header__logo" href="/">
+                    <span class="header__logo-mark">БО</span>
+                    <div class="header__logo-text">
+                        <h1>Бронирование отелей</h1>
+                        <span sec:authorize="!isAuthenticated()">Онлайн‑поиск и бронирование</span>
+                        <span sec:authorize="isAuthenticated() and hasRole('USER')">Личный кабинет пользователя</span>
+                        <span sec:authorize="isAuthenticated() and hasRole('ADMIN')">Режим администратора</span>
+                    </div>
+                </a>
+
+                <div class="header__actions">
+                    <!-- Гость -->
+                    <form sec:authorize="!isAuthenticated()" th:action="@{/auth/login}" method="post" class="header-login">
+                        <input type="email"
+                               name="username"
+                               class="header-login__input"
+                               placeholder="Логин (email)"
+                               required>
+                        <input type="password"
+                               name="password"
+                               class="header-login__input"
+                               placeholder="Пароль"
+                               required>
+                        <button type="submit" class="btn btn--secondary header-login__btn">
+                            Войти
+                        </button>
+                        <a th:href="@{/auth/register}" class="header-login__link">Регистрация</a>
+                    </form>
+
+                    <!-- Пользователь -->
+                    <div sec:authorize="isAuthenticated() and hasRole('USER')" class="header-user">
+                        <a th:href="@{/user/bookings}" class="nav__link">Все бронирования</a>
+                        <form th:action="@{/auth/logout}" method="post">
+                            <button type="submit" class="btn btn--secondary header-login__btn">
+                                Выйти
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Администратор -->
+                    <div sec:authorize="hasRole('ADMIN')" class="header-admin">
+                        <a th:href="@{/admin/bookings}" class="nav__link">Просмотр бронирований</a>
+                        <a th:href="@{/admin/hotels}" class="nav__link">Просмотр отелей</a>
+                        <a th:href="@{/home/people}" class="nav__link">Просмотр Людей</a>
+                        <a th:href="@{/home/hotels/create}" class="nav__link">Новый отель</a>
+                        <form th:action="@{/auth/logout}" method="post">
+                            <button type="submit" class="btn btn--secondary header-login__btn">
+                                Выйти
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="hotel-details" th:if="${hotel != null}">
+                <a th:href="@{/admin/hotels}" class="back-link" sec:authorize="hasRole('ADMIN')">← Назад к списку отелей</a>
+                <a th:href="@{/}" class="back-link" sec:authorize="!hasRole('ADMIN')">← Назад к поиску отелей</a>
+
+                <div class="hotel-details__header">
+                    <!-- Галерея фотографий отеля с Swiper -->
+                    <div class="hotel-gallery-swiper" th:if="${hotelPhotos != null and !hotelPhotos.isEmpty()}">
+                        <!-- Основной слайдер -->
+                        <div class="swiper hotel-gallery-main">
+                            <div class="swiper-wrapper">
+                                <div class="swiper-slide" th:each="photo : ${hotelPhotos}">
+                                    <div class="hotel-gallery-slide">
+                                        <img th:src="${photo.url}" 
+                                             th:alt="${photo.alt != null ? photo.alt : hotel.name}"
+                                             class="hotel-gallery-slide__image"
+                                             crossorigin="anonymous"
+                                             referrerpolicy="no-referrer"
+                                             onerror="this.onerror=null; this.src='https://images.pexels.com/photos/258154/pexels-photo-258154.jpeg';">
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Навигация -->
+                            <div class="swiper-button-next hotel-gallery-nav-next">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                            <div class="swiper-button-prev hotel-gallery-nav-prev">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <!-- Миниатюры (если больше 1 фото) -->
+                        <div class="swiper hotel-gallery-thumbs" th:if="${hotelPhotos.size() > 1}">
+                            <div class="swiper-wrapper">
+                                <div class="swiper-slide" th:each="photo : ${hotelPhotos}">
+                                    <div class="hotel-gallery-thumb">
+                                        <img th:src="${photo.url}" 
+                                             th:alt="${photo.alt != null ? photo.alt : hotel.name}"
+                                             class="hotel-gallery-thumb__image"
+                                             crossorigin="anonymous"
+                                             referrerpolicy="no-referrer"
+                                             onerror="this.onerror=null; this.src='https://images.pexels.com/photos/258154/pexels-photo-258154.jpeg';">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Fallback: одно главное изображение или placeholder -->
+                    <div class="hotel-details__image"
+                         th:if="${hotelPhotos == null or hotelPhotos.isEmpty()}"
+                         th:classappend="${hotel.mainImageUrl} != null ? ' has-photo' : ''"
+                         th:style="${hotel.mainImageUrl} != null ? 'background-image: url(' + ${hotel.mainImageUrl} + ');' : null">
+                        <div class="hotel-details__placeholder" th:if="${hotel.mainImageUrl} == null">
+                            <span>🏨</span>
+                        </div>
+                    </div>
+                    <div class="hotel-details__info">
+                        <h1 th:text="${hotel.name}">Название отеля</h1>
+                        <div class="hotel-details__location">
+                            <span class="location-icon">📍</span>
+                            <span th:text="${hotel.city}">Город</span>
+                        </div>
+                        <div class="hotel-details__address" th:text="${hotel.address}">Адрес</div>
+                    </div>
+                </div>
+
+                <!-- Сообщения об ошибке/успехе после попытки бронирования -->
+                <div th:if="${successMessage != null}" class="alert alert-success">
+                    <span th:text="${successMessage}">Бронирование успешно создано.</span>
+                </div>
+                <div th:if="${errorMessage != null}" class="alert alert-error">
+                    <span th:text="${errorMessage}">Не удалось создать бронирование.</span>
+                </div>
+
+                <div class="hotel-details__content">
+                    <div class="hotel-details__section">
+                        <h2>Информация об отеле</h2>
+                        <div class="hotel-details__info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Название:</span>
+                                <span class="info-value" th:text="${hotel.name}"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Город:</span>
+                                <span class="info-value" th:text="${hotel.city}"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Адрес:</span>
+                                <span class="info-value" th:text="${hotel.address}"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.contactPhone != null}">
+                                <span class="info-label">Телефон:</span>
+                                <span class="info-value" th:text="${hotel.contactPhone}"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.starRating != null}">
+                                <span class="info-label">Количество звёзд:</span>
+                                <span class="info-value" th:text="${hotel.starRating}"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.yearBuilt != null}">
+                                <span class="info-label">Год постройки:</span>
+                                <span class="info-value" th:text="${hotel.yearBuilt}"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.totalRooms != null}">
+                                <span class="info-label">Всего номеров:</span>
+                                <span class="info-value" th:text="${hotel.totalRooms}">0</span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.petsAllowed != null}">
+                                <span class="info-label">Можно с животными:</span>
+                                <span class="info-value" th:text="${hotel.petsAllowed} ? 'Да' : 'Нет'"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.parkingAvailable != null}">
+                                <span class="info-label">Парковка:</span>
+                                <span class="info-value" th:text="${hotel.parkingAvailable} ? 'Есть' : 'Нет'"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.hasSpa != null}">
+                                <span class="info-label">SPA:</span>
+                                <span class="info-value" th:text="${hotel.hasSpa} ? 'Есть' : 'Нет'"></span>
+                            </div>
+                            <div class="info-item" th:if="${hotel.freeCancellation != null}">
+                                <span class="info-label">Бесплатная отмена:</span>
+                                <span class="info-value" th:text="${hotel.freeCancellation} ? 'Да' : 'Нет'"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hotel-details__section" th:if="${hotel.description != null and !hotel.description.isEmpty()}">
+                        <h2>Описание</h2>
+                        <p class="hotel-description" th:text="${hotel.description}">
+                            Описание отеля
+                        </p>
+                    </div>
+
+                    <!-- Бронирование отеля -->
+                    <div class="hotel-details__section">
+                        <h2>Забронировать отель</h2>
+
+                        <!-- Информация о существующем бронировании -->
+                        <div class="booking-info-container" th:if="${isAuthenticated != null and isAuthenticated and activeUserBooking != null}">
+                            <div class="booking-info">
+                                <h3 class="booking-info__title">У вас есть активное бронирование</h3>
+                                <div class="booking-info__details">
+                                    <p><strong>Дата заезда:</strong> <span th:text="${#temporals.format(activeUserBooking.checkInDate, 'dd.MM.yyyy')}"></span></p>
+                                    <p><strong>Дата выезда:</strong> <span th:text="${#temporals.format(activeUserBooking.checkOutDate, 'dd.MM.yyyy')}"></span></p>
+                                    <p><strong>Гостей:</strong> <span th:text="${activeUserBooking.guests}"></span></p>
+                                    <p><strong>Стоимость:</strong> <span th:text="${activeUserBooking.totalPrice} + ' ₽'"></span></p>
+                                </div>
+                                <form th:action="@{/user/bookings/{id}/cancel(id=${activeUserBooking.id})}" method="post" style="margin-top: 20px;">
+                                    <input type="hidden" name="redirectToHotel" th:value="${hotel.id}"/>
+                                    <button type="submit" class="btn btn--danger btn--large" onclick="return confirm('Вы уверены, что хотите отменить бронирование?');">
+                                        Отменить бронь
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Форма бронирования (показывается только если нет активного бронирования) -->
+                        <div class="booking-form-container" th:if="${isAuthenticated != null and isAuthenticated and activeUserBooking == null}">
+                            <form th:action="@{/home/hotels/{id}/book(id=${hotel.id})}" method="post" class="booking-form">
+                                <div class="booking-form__row">
+                                    <div class="booking-form__field">
+                                        <label>Дата заезда</label>
+                                        <input type="date" 
+                                               name="checkIn" 
+                                               th:value="${#temporals.format(checkIn, 'yyyy-MM-dd')}" 
+                                               required 
+                                               th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"/>
+                                    </div>
+                                    <div class="booking-form__field">
+                                        <label>Дата выезда</label>
+                                        <input type="date" 
+                                               name="checkOut" 
+                                               th:value="${#temporals.format(checkOut, 'yyyy-MM-dd')}" 
+                                               required
+                                               th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"/>
+                                    </div>
+                                    <div class="booking-form__field">
+                                        <label>Взрослые</label>
+                                        <input type="number" name="adults" th:value="${guests != null ? guests : 1}" 
+                                               min="1" max="10" required/>
+                                    </div>
+                                    <div class="booking-form__field">
+                                        <label>Дети</label>
+                                        <input type="number" name="children" value="0" min="0" max="10"/>
+                                    </div>
+                                </div>
+                                
+                                <div class="booking-form__price" th:if="${hotel.price != null}">
+                                    <p>Цена за ночь: <strong th:text="${hotel.price} + ' ₽'">3500 ₽</strong></p>
+                                </div>
+
+                                <div class="hotel-details__actions">
+                                    <button type="submit" class="btn btn--primary btn--large">
+                                        Забронировать отель
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="booking-form-container" th:if="${isAuthenticated == null or !isAuthenticated}">
+                            <p class="info-message">
+                                Для бронирования отеля необходимо 
+                                <a th:href="@{/auth/login}">войти в систему</a> или 
+                                <a th:href="@{/auth/register}">зарегистрироваться</a>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Кнопки для администратора -->
+                <div class="hotel-details__actions" sec:authorize="hasRole('ADMIN')">
+                    <a th:href="@{/home/hotels/{id}/edit(id=${hotel.id})}" class="btn btn--secondary btn--large">Редактировать</a>
+                    <form method="post" th:action="@{/home/hotels/{id}/delete(id=${hotel.id})}" style="display: inline;">
+                        <button type="submit" class="btn btn--danger btn--large"
+                                onclick="return confirm('Вы уверены, что хотите удалить отель? Это действие нельзя отменить.');">
+                            Удалить
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div th:if="${hotel == null}" class="empty-state">
+                <div class="empty-state__icon">🏨</div>
+                <h3 class="empty-state__title">Отель не найден</h3>
+                <a th:href="@{/admin/hotels}" class="btn btn--primary" sec:authorize="hasRole('ADMIN')">Вернуться к списку отелей</a>
+                <a th:href="@{/}" class="btn btn--primary" sec:authorize="!hasRole('ADMIN')">Вернуться к списку отелей</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__inner">
+                <div class="footer__section">
+                    <h4>Бронирование отелей</h4>
+                    <p>Лучший выбор для бронирования отелей</p>
+                </div>
+                <div class="footer__section">
+                    <h4>Навигация</h4>
+                    <ul>
+                        <li><a th:href="@{/home/hotels}">Отели</a></li>
+                        <li><a th:href="@{/home/people}">Люди</a></li>
+                    </ul>
+                </div>
+                <div class="footer__section">
+                    <h4>Контакты</h4>
+                    <p>Email: info@hotels.ru</p>
+                    <p>Телефон: +7 (999) 123-45-67</p>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Swiper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script>
+        // Инициализация Swiper для галереи отеля
+        document.addEventListener('DOMContentLoaded', function() {
+            const galleryMain = document.querySelector('.hotel-gallery-main');
+            const galleryThumbs = document.querySelector('.hotel-gallery-thumbs');
+            
+            if (galleryMain) {
+                let thumbsSwiper = null;
+                
+                // Инициализация слайдера миниатюр (если есть)
+                if (galleryThumbs) {
+                    thumbsSwiper = new Swiper('.hotel-gallery-thumbs', {
+                        spaceBetween: 10,
+                        slidesPerView: 'auto',
+                        freeMode: true,
+                        watchSlidesProgress: true,
+                        breakpoints: {
+                            320: {
+                                slidesPerView: 3,
+                                spaceBetween: 8
+                            },
+                            640: {
+                                slidesPerView: 4,
+                                spaceBetween: 10
+                            },
+                            768: {
+                                slidesPerView: 5,
+                                spaceBetween: 12
+                            },
+                            1024: {
+                                slidesPerView: 6,
+                                spaceBetween: 15
+                            }
+                        }
+                    });
+                }
+                
+                // Инициализация основного слайдера
+                const mainSwiper = new Swiper('.hotel-gallery-main', {
+                    spaceBetween: 10,
+                    navigation: {
+                        nextEl: '.hotel-gallery-nav-next',
+                        prevEl: '.hotel-gallery-nav-prev',
+                    },
+                    keyboard: {
+                        enabled: true,
+                    },
+                    loop: false,
+                    effect: 'slide',
+                    speed: 600,
+                    thumbs: thumbsSwiper ? {
+                        swiper: thumbsSwiper
+                    } : null,
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
+

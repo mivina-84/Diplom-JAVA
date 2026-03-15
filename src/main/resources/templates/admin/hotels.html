@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Администрирование — Отели</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="header__inner">
+            <a class="header__logo" href="/">
+                <span class="header__logo-mark">БО</span>
+                <div class="header__logo-text">
+                    <h1>Бронирование отелей</h1>
+                    <span>Режим администратора</span>
+                </div>
+            </a>
+            <div class="header__actions">
+                <a th:href="@{/admin/bookings}" class="nav__link">Просмотр бронирований</a>
+                <a th:href="@{/admin/hotels}" class="nav__link">Просмотр отелей</a>
+                <a th:href="@{/home/people}" class="nav__link">Просмотр Людей</a>
+                <a th:href="@{/home/hotels/create}" class="nav__link">Новый отель</a>
+                <form th:action="@{/auth/logout}" method="post">
+                    <button type="submit" class="btn btn--secondary header-login__btn">
+                        Выйти
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="main">
+    <div class="container">
+        <section class="section">
+            <!-- Сообщения об успехе/ошибке -->
+            <div th:if="${successMessage}" class="alert alert-success" style="margin-bottom: 20px;">
+                <span th:text="${successMessage}">Операция выполнена успешно.</span>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-error" style="margin-bottom: 20px;">
+                <span th:text="${errorMessage}">Произошла ошибка.</span>
+            </div>
+            
+            <!-- Общее количество отелей в БД -->
+            <div class="admin-hotels-stats" style="margin-bottom: 1rem; padding: 0.75rem 1rem; background: var(--bg-secondary, #f5f5f5); border-radius: 8px;">
+                <strong>Всего отелей в базе данных:</strong>
+                <span th:text="${totalInDatabase != null ? totalInDatabase : 0}">0</span>
+            </div>
+            
+            <!-- Панель фильтров -->
+            <div class="admin-filters-panel">
+                <div class="admin-filters-panel__header">
+                    <h3 class="admin-filters-panel__title">
+                        <span class="admin-filters-panel__icon">🔍</span>
+                        Фильтры и поиск
+                    </h3>
+                </div>
+                
+                <form th:action="@{/admin/hotels}" method="get" class="admin-filters-form">
+                        <input type="hidden" name="page" value="0"/>
+
+                    <div class="admin-filters-form__grid">
+                        <!-- Поиск по названию -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">Название отеля</span>
+                                <input type="text" 
+                                       name="name"
+                                   th:value="${nameFilter}"
+                                       placeholder="Введите название..."
+                                       class="admin-filters-form__input">
+                        </label>
+                        </div>
+
+                        <!-- Поиск по городу -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">Город</span>
+                                <input type="text" 
+                                       name="city"
+                                   th:value="${cityFilter}"
+                                       placeholder="Введите город..."
+                                       class="admin-filters-form__input">
+                        </label>
+                        </div>
+
+                        <!-- Поиск по адресу -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">Адрес</span>
+                                <input type="text" 
+                                       name="address"
+                                   th:value="${addressFilter}"
+                                       placeholder="Введите адрес..."
+                                       class="admin-filters-form__input">
+                            </label>
+                        </div>
+
+                        <!-- Статус активности -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">Статус</span>
+                                <select name="activeStatus" class="admin-filters-form__select">
+                                    <option value="" th:selected="${activeStatus == null or activeStatus == ''}">Все отели</option>
+                                    <option value="ACTIVE" th:selected="${activeStatus == 'ACTIVE'}">Только активные</option>
+                                    <option value="INACTIVE" th:selected="${activeStatus == 'INACTIVE'}">Только неактивные</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <!-- Сортировка -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">Сортировать по</span>
+                                <select id="sortByAdmin" name="sortBy" class="admin-filters-form__select">
+                                    <option value="name" th:selected="${sortBy == 'name'}">Названию</option>
+                                    <option value="city" th:selected="${sortBy == 'city'}">Городу</option>
+                                    <option value="address" th:selected="${sortBy == 'address'}">Адресу</option>
+                                    <option value="active" th:selected="${sortBy == 'active'}">Активности</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <!-- Направление сортировки -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">Порядок</span>
+                                <select name="sortDir" class="admin-filters-form__select">
+                                    <option value="asc" th:selected="${sortDir == null or sortDir == 'asc'}">По возрастанию</option>
+                                    <option value="desc" th:selected="${sortDir == 'desc'}">По убыванию</option>
+                                </select>
+                        </label>
+                        </div>
+
+                        <!-- Количество на странице -->
+                        <div class="admin-filters-form__field">
+                            <label class="admin-filters-form__label">
+                                <span class="admin-filters-form__label-text">На странице</span>
+                                <select name="size" class="admin-filters-form__select">
+                                <option value="5" th:selected="${size == 5}">5</option>
+                                <option value="10" th:selected="${size == 10}">10</option>
+                                <option value="20" th:selected="${size == 20}">20</option>
+                                <option value="50" th:selected="${size == 50}">50</option>
+                            </select>
+                        </label>
+                        </div>
+                    </div>
+
+                    <div class="admin-filters-form__actions">
+                        <button type="submit" class="btn btn--primary admin-filters-form__submit">
+                            <span>🔍</span>
+                            Применить фильтры
+                        </button>
+                        <a th:href="@{/admin/hotels}" class="btn btn--secondary admin-filters-form__reset">
+                            <span>↺</span>
+                            Сбросить
+                        </a>
+                    </div>
+                    </form>
+            </div>
+
+            <!-- Панель генерации -->
+            <div class="admin-generate-panel">
+                <div class="admin-generate-panel__content">
+                    <div class="admin-generate-panel__info">
+                        <span class="admin-generate-panel__icon">⚡</span>
+                        <div>
+                            <h4 class="admin-generate-panel__title">Генерация тестовых данных</h4>
+                        </div>
+                    </div>
+                    <form th:action="@{/admin/hotels/generate}" method="post" class="admin-generate-panel__form">
+                        <div class="admin-generate-panel__input-group">
+                            <label class="admin-generate-panel__label">
+                                Количество:
+                                <input type="number" 
+                                       name="count" 
+                                       min="1" 
+                                       max="100" 
+                                       value="5" 
+                                       class="admin-generate-panel__input">
+                        </label>
+                            <button type="submit" class="btn btn--primary admin-generate-panel__btn">
+                                <span>✨</span>
+                                Сгенерировать
+                        </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div th:if="${hotels != null and !hotels.isEmpty()}" class="admin-table-container">
+                <!-- Панель действий с таблицей -->
+                <div class="admin-table-actions">
+                    <div class="admin-table-actions__left">
+                        <button type="button" class="btn btn--secondary btn--small" onclick="selectAll()">
+                            <span>☑</span> Выбрать все
+                        </button>
+                        <button type="button" class="btn btn--secondary btn--small" onclick="deselectAll()">
+                            <span>☐</span> Снять выбор
+                        </button>
+                        <button type="button" class="btn btn--danger btn--small" onclick="deleteSelected()">
+                            <span>🗑</span> Удалить выбранные (<span id="selectedCount">0</span>)
+                        </button>
+                    </div>
+                    <div class="admin-table-actions__right">
+                        <button type="button" class="btn btn--secondary btn--small" onclick="editSelected()">
+                            <span>✏️</span> Редактировать выбранный
+                        </button>
+                    </div>
+                </div>
+
+                <form id="hotelsTableForm">
+                    <table class="admin-table">
+                        <thead>
+                        <tr>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)">
+                            </th>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Город</th>
+                            <th>Адрес</th>
+                            <th style="width: 100px;">Активен</th>
+                            <th style="width: 120px;">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="hotel : ${hotels}">
+                            <td>
+                                <input type="checkbox" 
+                                       name="hotelIds" 
+                                       class="hotel-checkbox"
+                                       th:value="${hotel.id}"
+                                       onchange="updateSelectedCount()">
+                            </td>
+                            <td th:text="${hotel.id}">1</td>
+                            <td>
+                                <a th:href="@{/home/hotels/{id}(id=${hotel.id})}" 
+                                   class="admin-table__link"
+                                   th:text="${hotel.name}">Hotel</a>
+                            </td>
+                            <td th:text="${hotel.city}">City</td>
+                            <td th:text="${hotel.address}">Address</td>
+                            <td th:switch="${hotel.isActive()}">
+                                <span class="admin-table__badge admin-table__badge--active" 
+                                      th:case="true"
+                                      th:text="'Да'">Да</span>
+                                <span class="admin-table__badge admin-table__badge--inactive" 
+                                      th:case="false"
+                                      th:text="'Нет'">Нет</span>
+                            </td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <a th:href="@{/home/hotels/{id}/edit(id=${hotel.id})}" 
+                                       class="btn btn--secondary btn--small btn--icon"
+                                       title="Редактировать">
+                                        ✏️
+                                    </a>
+                                <button type="button" 
+                                            class="btn btn--danger btn--small btn--icon"
+                                        th:data-hotel-id="${hotel.id}"
+                                        th:data-hotel-name="${hotel.name}"
+                                            onclick="deleteHotel(this)"
+                                            title="Удалить">
+                                        🗑
+                                </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </form>
+            </div>
+            
+            <!-- Скрытая форма для удаления -->
+            <form id="deleteHotelForm" method="post" style="display:none;">
+                <input type="hidden" name="page" th:value="${currentPage}"/>
+                <input type="hidden" name="size" th:value="${size}"/>
+                <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+                <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+                <input type="hidden" name="name" th:value="${nameFilter}"/>
+                <input type="hidden" name="city" th:value="${cityFilter}"/>
+                <input type="hidden" name="address" th:value="${addressFilter}"/>
+                <input type="hidden" name="activeStatus" th:value="${activeStatus}"/>
+            </form>
+
+            <!-- Форма для массового удаления -->
+            <form id="deleteSelectedForm" method="post" th:action="@{/admin/hotels/delete-selected}" style="display:none;">
+                <input type="hidden" name="page" th:value="${currentPage}"/>
+                <input type="hidden" name="size" th:value="${size}"/>
+                <input type="hidden" name="sortBy" th:value="${sortBy}"/>
+                <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+                <input type="hidden" name="name" th:value="${nameFilter}"/>
+                <input type="hidden" name="city" th:value="${cityFilter}"/>
+                <input type="hidden" name="address" th:value="${addressFilter}"/>
+                <input type="hidden" name="activeStatus" th:value="${activeStatus}"/>
+            </form>
+            
+            <script>
+                function toggleSelectAll(checkbox) {
+                    const checkboxes = document.querySelectorAll('.hotel-checkbox');
+                    checkboxes.forEach(cb => cb.checked = checkbox.checked);
+                    updateSelectedCount();
+                }
+
+                function selectAll() {
+                    const checkboxes = document.querySelectorAll('.hotel-checkbox');
+                    checkboxes.forEach(cb => cb.checked = true);
+                    document.getElementById('selectAllCheckbox').checked = true;
+                    updateSelectedCount();
+                }
+
+                function deselectAll() {
+                    const checkboxes = document.querySelectorAll('.hotel-checkbox');
+                    checkboxes.forEach(cb => cb.checked = false);
+                    document.getElementById('selectAllCheckbox').checked = false;
+                    updateSelectedCount();
+                }
+
+                function updateSelectedCount() {
+                    const checked = document.querySelectorAll('.hotel-checkbox:checked');
+                    const count = checked.length;
+                    document.getElementById('selectedCount').textContent = count;
+                    
+                    // Обновляем состояние главного чекбокса
+                    const allCheckboxes = document.querySelectorAll('.hotel-checkbox');
+                    const allChecked = allCheckboxes.length > 0 && checked.length === allCheckboxes.length;
+                    document.getElementById('selectAllCheckbox').checked = allChecked;
+                }
+
+                function deleteSelected() {
+                    const checked = document.querySelectorAll('.hotel-checkbox:checked');
+                    if (checked.length === 0) {
+                        alert('Не выбрано ни одного отеля для удаления.');
+                        return;
+                    }
+
+                    if (confirm('Вы уверены, что хотите удалить ' + checked.length + ' отель(ей)? Это действие нельзя отменить.')) {
+                        const form = document.getElementById('deleteSelectedForm');
+                        
+                        // Добавляем выбранные ID в форму
+                        checked.forEach(checkbox => {
+                            const input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = 'hotelIds';
+                            input.value = checkbox.value;
+                            form.appendChild(input);
+                        });
+                        
+                        form.submit();
+                    }
+                }
+
+                function editSelected() {
+                    const checked = document.querySelectorAll('.hotel-checkbox:checked');
+                    if (checked.length === 0) {
+                        alert('Не выбран ни один отель для редактирования.');
+                        return;
+                    }
+                    if (checked.length > 1) {
+                        alert('Пожалуйста, выберите только один отель для редактирования.');
+                        return;
+                    }
+                    
+                    const hotelId = checked[0].value;
+                    window.location.href = '/home/hotels/' + hotelId + '/edit';
+                }
+
+                function deleteHotel(button) {
+                    const hotelId = button.getAttribute('data-hotel-id');
+                    const hotelName = button.getAttribute('data-hotel-name');
+                    
+                    if (confirm('Вы уверены, что хотите удалить отель «' + hotelName + '»? Это действие нельзя отменить.')) {
+                        const form = document.getElementById('deleteHotelForm');
+                        form.action = '/admin/hotels/' + hotelId + '/delete';
+                        form.submit();
+                    }
+                }
+
+                // Инициализация счетчика при загрузке страницы
+                document.addEventListener('DOMContentLoaded', function() {
+                    updateSelectedCount();
+                });
+            </script>
+
+            <!-- Пагинация для администратора -->
+            <div class="pagination"
+                 th:if="${totalPages != null and totalPages > 1}">
+                <a th:href="@{/admin/hotels(page=${currentPage > 0 ? currentPage - 1 : 0}, size=${size}, sortBy=${sortBy}, sortDir=${sortDir}, name=${nameFilter}, city=${cityFilter}, address=${addressFilter}, activeStatus=${activeStatus})}"
+                   class="pagination-btn pagination-prev"
+                   th:classappend="${currentPage == 0} ? ' disabled'">
+                    ‹
+                </a>
+
+                <span class="pagination-current">
+                    Страница <strong th:text="${currentPage + 1}">1</strong>
+                    из <strong th:text="${totalPages}">1</strong>
+                </span>
+
+                <a th:href="@{/admin/hotels(page=${currentPage < totalPages - 1 ? currentPage + 1 : totalPages - 1}, size=${size}, sortBy=${sortBy}, sortDir=${sortDir}, name=${nameFilter}, city=${cityFilter}, address=${addressFilter}, activeStatus=${activeStatus})}"
+                   class="pagination-btn pagination-next"
+                   th:classappend="${currentPage >= totalPages - 1} ? ' disabled'">
+                    ›
+                </a>
+            </div>
+
+            <div th:if="${hotels == null or hotels.isEmpty()}" class="empty-state">
+                <div class="empty-state__icon">🏨</div>
+                <h3 class="empty-state__title">Отелей пока нет</h3>
+                <p class="empty-state__text">
+                    Нажмите кнопку «Сгенерировать отели», чтобы автоматически создать несколько примеров.
+                </p>
+                <form th:action="@{/admin/hotels/generate}" method="post">
+                    <button type="submit" class="btn btn--primary">
+                        Сгенерировать отели
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer__inner">
+            <div class="footer__section">
+                <h4>Бронирование отелей</h4>
+                <p>Панель администратора</p>
+            </div>
+        </div>
+        <div class="footer__bottom">
+            <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
+
+

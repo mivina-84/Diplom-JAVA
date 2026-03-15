@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бронирование отелей</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/main.js" defer></script>
+    <script src="/js/city-autocomplete.js" defer></script>
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="header__inner">
+            <a class="header__logo" href="/">
+                <span class="header__logo-mark">БО</span>
+                <div class="header__logo-text">
+                    <h1>Бронирование отелей</h1>
+                    <span sec:authorize="!isAuthenticated()">Онлайн‑поиск и бронирование</span>
+                    <span sec:authorize="isAuthenticated() and hasRole('USER')">Личный кабинет пользователя</span>
+                    <span sec:authorize="isAuthenticated() and hasRole('ADMIN')">Режим администратора</span>
+                </div>
+            </a>
+
+            <div class="header__actions">
+                <!-- Режим незарегистрированного пользователя -->
+                <form sec:authorize="!isAuthenticated()" th:action="@{/auth/login}" method="post" class="header-login">
+                    <input type="email"
+                           name="username"
+                           class="header-login__input"
+                           placeholder="Логин (email)"
+                           required>
+                    <input type="password"
+                           name="password"
+                           class="header-login__input"
+                           placeholder="Пароль"
+                           required>
+                    <button type="submit" class="btn btn--secondary header-login__btn">
+                        Войти
+                    </button>
+                    <a th:href="@{/auth/register}" class="header-login__link">Регистрация</a>
+                </form>
+
+                <!-- Личный кабинет пользователя -->
+                <div sec:authorize="isAuthenticated() and hasRole('USER')" class="header-user">
+                    <a th:href="@{/user/bookings}" class="nav__link">Все бронирования</a>
+                    <form th:action="@{/auth/logout}" method="post">
+                        <button type="submit" class="btn btn--secondary header-login__btn">
+                            Выйти
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Администратор -->
+                <div sec:authorize="hasRole('ADMIN')" class="header-admin">
+                    <a th:href="@{/admin/bookings}" class="nav__link">Просмотр бронирований</a>
+                    <a th:href="@{/admin/hotels}" class="nav__link">Просмотр отелей</a>
+                    <a th:href="@{/home/people}" class="nav__link">Просмотр Людей</a>
+                    <a th:href="@{/home/hotels/create}" class="nav__link">Новый отель</a>
+                    <form th:action="@{/auth/logout}" method="post">
+                        <button type="submit" class="btn btn--secondary header-login__btn">
+                            Выйти
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<section class="hero hero--nicehotel" id="hero">
+    <div class="hero__overlay"></div>
+    <div class="container">
+        <div class="hero__inner">
+            <div class="hero__content">
+                <h2 class="hero__title">Наслаждайтесь отдыхом в лучших отелях</h2>
+                <p class="hero__subtitle">
+                    Более 1000 тщательно отобранных отелей по всему миру.
+                </p>
+                <ul class="hero__highlights">
+                    <li>✓ Гарантированно лучшие цены</li>
+                    <li>✓ Гибкие условия отмены</li>
+                    <li>✓ Удобное онлайн‑бронирование</li>
+                </ul>
+            </div>
+
+            <div class="search-form search-form--nicehotel">
+                <h3 class="search-form__title">Найдите номер прямо сейчас</h3>
+                <form method="get" th:action="@{/}" class="search-form__inner" id="searchForm">
+                    <input type="hidden" name="page" value="0" />
+                    <div class="search-form__field search-form__field--city">
+                        <label for="city">Город</label>
+                        <input type="text" id="city" name="city" class="search-form__input"
+                               th:value="${selectedCity}"
+                               placeholder="Введите город для поиска"
+                               autocomplete="off"
+                               data-allow-all-destinations="true">
+                    </div>
+
+                    <div class="search-form__field">
+                        <label for="checkIn">Дата заезда</label>
+                        <input id="checkIn" type="date" class="search-form__input" name="checkIn" th:value="${checkIn}" />
+                    </div>
+
+                    <div class="search-form__field">
+                        <label for="checkOut">Дата выезда</label>
+                        <input id="checkOut" type="date" class="search-form__input" name="checkOut" th:value="${checkOut}" />
+                    </div>
+
+                    <div class="search-form__field">
+                        <label for="guests">Гости</label>
+                        <select id="guests" class="search-form__input" name="guests">
+                            <option value="" th:selected="${guests == null}">Выберите</option>
+                            <option value="1" th:selected="${guests != null and guests == 1}">1 гость</option>
+                            <option value="2" th:selected="${guests != null and guests == 2}">2 гостя</option>
+                            <option value="3" th:selected="${guests != null and guests == 3}">3 гостя</option>
+                            <option value="4" th:selected="${guests != null and guests == 4}">4 гостя</option>
+                            <option value="5" th:selected="${guests != null and guests >= 5}">5+ гостей</option>
+                        </select>
+                    </div>
+
+                    <div class="search-form__field search-form__field--submit">
+                        <button type="submit" class="btn btn--secondary search-form__submit">
+                            Найти
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<main class="main">
+    <div class="container">
+
+        <section class="section section--about" id="about">
+            <div class="section__content">
+                <div class="section__text">
+                    <h2 class="section__title">Откройте для себя идеальное место для отдыха</h2>
+                    <p class="section__subtitle">
+                        Мы работаем только с проверенными отелями, чтобы ваш отдых был комфортным и безопасным.
+                    </p>
+                    <ul class="section__list">
+                        <li><strong>Премиальные отели</strong> — от уютных бутик‑отелей до роскошных курортов.</li>
+                        <li><strong>Удобное бронирование</strong> — несколько кликов, и ваш номер уже забронирован.</li>
+                        <li><strong>Поддержка 24/7</strong> — мы всегда рядом, если вам понадобится помощь.</li>
+                    </ul>
+                </div>
+                <div class="section__image-card">
+                    <div class="section__badge">С 2026 года</div>
+                    <p class="section__image-title">Ваш идеальный отдых начинается здесь</p>
+                    <p class="section__image-text">
+                        Выберите город, даты и количество гостей — система подберёт лучшие предложения.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Услуги / преимущества -->
+        <section class="section section--services" id="services">
+            <h2 class="section__title section__title--center">Почему гости выбирают нас</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-card__icon">🛏️</span>
+                    <h3 class="feature-card__title">Комфортные номера</h3>
+                    <p class="feature-card__text">Продуманные интерьеры, удобные кровати и качественный сервис.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-card__icon">🥐</span>
+                    <h3 class="feature-card__title">Завтраки включены</h3>
+                    <p class="feature-card__text">Начните день с вкусного и сытного завтрака в отеле.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-card__icon">📶</span>
+                    <h3 class="feature-card__title">Быстрый Wi‑Fi</h3>
+                    <p class="feature-card__text">Оставайтесь на связи в любой точке отеля.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-card__icon">🕒</span>
+                    <h3 class="feature-card__title">Ранняя заселение</h3>
+                    <p class="feature-card__text">Гибкие условия заезда и выезда по договорённости.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section--rooms" id="rooms">
+            <div class="hotels-section-header">
+                <div class="hotels-section-header__title-block">
+                    <h2 class="section__title">Наши отели</h2>
+                    <p class="section__subtitle">
+                        Выберите отель и оформите бронирование онлайн.
+                    </p>
+                    <div class="hotels-section-header__count">
+                        <span class="count-badge">
+                            <span class="count-badge__icon">🏨</span>
+                            <span class="count-badge__text">Найдено отелей: <strong id="totalItemsCount" th:text="${totalItems}">0</strong></span>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="hotels-filters-panel" id="hotelsFiltersPanel">
+                    <form method="get" th:action="@{/}" class="hotels-filters-form" id="hotelsFiltersForm">
+                        <input type="hidden" name="page" value="0" />
+                        <input type="hidden" name="city" th:value="${selectedCity}" id="filterCity" />
+                        <input type="hidden" name="checkIn" th:value="${checkIn}" id="filterCheckIn" />
+                        <input type="hidden" name="checkOut" th:value="${checkOut}" id="filterCheckOut" />
+                        <input type="hidden" name="guests" th:value="${guests}" id="filterGuests" />
+                        
+                        <div class="filters-inline">
+                            <div class="filter-item">
+                                <label for="sortBy" class="filter-label">Сортировать по</label>
+                                <select id="sortBy" name="sortBy" class="filter-select filter-select--modern">
+                                    <option value="name" th:selected="${sortBy == null or sortBy == 'name'}">Названию</option>
+                                    <option value="starRating" th:selected="${sortBy == 'starRating'}">Количеству звёзд</option>
+                                    <option value="price" th:selected="${sortBy == 'price'}">Цене</option>
+                                    <option value="city" th:selected="${sortBy == 'city'}">Городу</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-item">
+                                <label for="sortDir" class="filter-label">Направление</label>
+                                <select id="sortDir" name="sortDir" class="filter-select filter-select--modern">
+                                    <option value="asc" th:selected="${sortDir == null or sortDir == 'asc'}">По возрастанию</option>
+                                    <option value="desc" th:selected="${sortDir == 'desc'}">По убыванию</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-item">
+                                <label for="minYearBuilt" class="filter-label">Год постройки от</label>
+                                <input type="number" 
+                                       id="minYearBuilt" 
+                                       name="minYearBuilt" 
+                                       min="1900" 
+                                       max="2100"
+                                       class="filter-input filter-input--modern"
+                                       placeholder="1900"
+                                       th:value="${minYearBuilt}">
+                            </div>
+                            
+                            <div class="filter-item filter-item--checkboxes">
+                                <label class="filter-checkbox filter-checkbox--modern">
+                                    <input type="checkbox" name="petsAllowed" value="true" th:checked="${petsAllowed}" class="filter-checkbox__input">
+                                    <span class="filter-checkbox__custom"></span>
+                                    <span class="filter-checkbox__label">Можно с животными</span>
+                                </label>
+                                <label class="filter-checkbox filter-checkbox--modern">
+                                    <input type="checkbox" name="parking" value="true" th:checked="${parking}" class="filter-checkbox__input">
+                                    <span class="filter-checkbox__custom"></span>
+                                    <span class="filter-checkbox__label">Парковка</span>
+                                </label>
+                                <label class="filter-checkbox filter-checkbox--modern">
+                                    <input type="checkbox" name="spa" value="true" th:checked="${spa}" class="filter-checkbox__input">
+                                    <span class="filter-checkbox__custom"></span>
+                                    <span class="filter-checkbox__label">SPA</span>
+                                </label>
+                                <label class="filter-checkbox filter-checkbox--modern">
+                                    <input type="checkbox" name="freeCancellation" value="true" th:checked="${freeCancellation}" class="filter-checkbox__input">
+                                    <span class="filter-checkbox__custom"></span>
+                                    <span class="filter-checkbox__label">Бесплатная отмена</span>
+                                </label>
+                            </div>
+                            
+                            <div class="filter-item filter-item--actions">
+                                <button type="button" class="btn btn--secondary btn--filter-reset" id="resetFiltersBtn">
+                                    Сбросить
+                                </button>
+                                <button type="submit" class="btn btn--primary btn--filter-apply" id="applyFiltersBtn">
+                                    Применить
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="hotels-grid" id="hotelsGrid" th:if="${hotels != null and !hotels.isEmpty()}">
+                <div class="hotel-card hotel-card--nicehotel" th:each="hotel : ${hotels}">
+                    <a class="hotel-card__link"
+                       th:href="@{/home/hotels/{id}(id=${hotel.id}, checkIn=${checkIn != null ? checkIn : ''}, checkOut=${checkOut != null ? checkOut : ''}, guests=${guests != null ? guests : ''})}">
+                        <div class="hotel-card__image"
+                             th:classappend="${hotel.mainImageUrl} != null ? ' has-photo' : ''"
+                             th:style="${hotel.mainImageUrl} != null ? 'background-image: url(' + ${hotel.mainImageUrl} + ');' : null">
+                            <div class="hotel-card__placeholder" th:if="${hotel.mainImageUrl} == null">
+                                <span>🏨</span>
+                            </div>
+                            <span class="hotel-card__badge" th:if="${hotel.city != null}" th:text="${hotel.city}">Город</span>
+                        </div>
+                        <div class="hotel-card__content">
+                            <h3 class="hotel-card__name" th:text="${hotel.name}">Название отеля</h3>
+                            <div class="hotel-card__location">
+                                <span class="location-icon">📍</span>
+                                <span th:text="${hotel.city}">Город</span>
+                                <span th:if="${hotel.country != null}"
+                                      th:text="' · ' + ${hotel.country}"> · Страна</span>
+                            </div>
+                            <div class="hotel-card__address" th:text="${hotel.address}">
+                                Адрес отеля
+                            </div>
+                            <div class="hotel-card__footer">
+                                <div class="hotel-card__price" th:if="${hotel.price != null}">
+                                    <span class="price-value" th:text="${hotel.price}">3500</span>
+                                    <span class="price-currency">₽</span>
+                                    <span class="price-period">/ ночь</span>
+                                </div>
+                                <form th:action="@{/home/hotels/{id}/book(id=${hotel.id})}" method="post" style="display: inline;" th:if="${isAuthenticated != null and isAuthenticated}">
+                                    <input type="hidden" name="checkIn" th:value="${checkIn}"/>
+                                    <input type="hidden" name="checkOut" th:value="${checkOut}"/>
+                                    <input type="hidden" name="adults" th:value="${guests != null ? guests : 1}"/>
+                                    <input type="hidden" name="children" value="0"/>
+                                    <button type="submit" class="hotel-card__cta-btn">Забронировать</button>
+                                </form>
+                                <a th:href="@{/home/hotels/{id}(id=${hotel.id}, checkIn=${checkIn != null ? checkIn : ''}, checkOut=${checkOut != null ? checkOut : ''}, guests=${guests != null ? guests : ''})}" class="hotel-card__cta" th:if="${isAuthenticated == null or !isAuthenticated}">Подробнее</a>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="empty-state" id="emptyState"
+                 th:if="${hotels == null or hotels.isEmpty()}">
+                <div class="empty-state__icon">🏨</div>
+                <h3 class="empty-state__title">Отели не найдены</h3>
+                <p class="empty-state__text">
+                    Попробуйте выбрать другой город или добавьте отели в базу данных.
+                </p>
+            </div>
+            
+            <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p>Загрузка отелей...</p>
+            </div>
+
+            <!-- Простая пагинация -->
+            <div class="pagination" id="paginationContainer"
+                 th:if="${totalPages != null and totalPages > 1}">
+                <a th:href="@{/(page=${currentPage > 0 ? currentPage - 1 : 0}, city=${selectedCity}, checkIn=${checkIn}, checkOut=${checkOut}, guests=${guests})}"
+                   class="pagination-btn pagination-prev"
+                   th:classappend="${currentPage == 0} ? ' disabled'">
+                    ‹
+                </a>
+
+                <span class="pagination-current">
+                    Страница <strong th:text="${currentPage + 1}">1</strong>
+                    из <strong th:text="${totalPages}">1</strong>
+                </span>
+
+                <a th:href="@{/(page=${currentPage < totalPages - 1 ? currentPage + 1 : totalPages - 1}, city=${selectedCity}, checkIn=${checkIn}, checkOut=${checkOut}, guests=${guests})}"
+                   class="pagination-btn pagination-next"
+                   th:classappend="${currentPage >= totalPages - 1} ? ' disabled'">
+                    ›
+                </a>
+            </div>
+        </section>
+
+        <!-- Контакты / CTA -->
+        <section class="section section--contact" id="contact">
+            <div class="section__content section__content--contact">
+                <div>
+                    <h2 class="section__title">Нужна помощь с бронированием?</h2>
+                    <p class="section__subtitle">
+                        Напишите нам или позвоните — мы подберём варианты под ваши даты и бюджет.
+                    </p>
+                </div>
+                <div class="contact-details">
+                    <div class="contact-details__item">
+                        <span class="contact-icon">✉️</span>
+                        <span>info@hotels.ru</span>
+                    </div>
+                    <div class="contact-details__item">
+                        <span class="contact-icon">📞</span>
+                        <span>+7 (999) 123‑45‑67</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer__inner">
+            <div class="footer__section">
+                <h4>Бронирование отелей</h4>
+                <p>Лучший выбор для бронирования отелей</p>
+            </div>
+            <div class="footer__section">
+                <h4>Навигация</h4>
+                <ul>
+                    <li><a th:href="@{/}">Отели</a></li>
+                </ul>
+            </div>
+            <div class="footer__section">
+                <h4>Контакты</h4>
+                <p>Email: info@hotels.ru</p>
+                <p>Телефон: +7 (999) 123-45-67</p>
+            </div>
+        </div>
+        <div class="footer__bottom">
+            <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // AJAX поиск отелей без перезагрузки страницы
+    (function() {
+        'use strict';
+        
+        const filtersForm = document.getElementById('hotelsFiltersForm');
+        const hotelsGrid = document.getElementById('hotelsGrid');
+        const emptyState = document.getElementById('emptyState');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const totalItemsCount = document.getElementById('totalItemsCount');
+        const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+        
+        let searchTimeout;
+        
+        // Сброс фильтров
+        if (resetFiltersBtn) {
+            resetFiltersBtn.addEventListener('click', function() {
+                filtersForm.reset();
+                // Сбрасываем скрытые поля
+                document.getElementById('filterCity').value = '';
+                document.getElementById('filterCheckIn').value = '';
+                document.getElementById('filterCheckOut').value = '';
+                document.getElementById('filterGuests').value = '';
+                document.getElementById('minYearBuilt').value = '';
+                // Сбрасываем чекбоксы
+                filtersForm.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+                // Выполняем поиск
+                performSearch();
+            });
+        }
+        
+        // AJAX поиск
+        function performSearch() {
+            if (loadingIndicator) loadingIndicator.style.display = 'flex';
+            if (hotelsGrid) hotelsGrid.style.display = 'none';
+            if (emptyState) emptyState.style.display = 'none';
+            
+            const params = new URLSearchParams();
+            
+            // Сначала собираем параметры из основной формы поиска
+            const searchForm = document.getElementById('searchForm');
+            if (searchForm) {
+                const citySelect = searchForm.querySelector('#city');
+                const checkInInput = searchForm.querySelector('#checkIn');
+                const checkOutInput = searchForm.querySelector('#checkOut');
+                const guestsSelect = searchForm.querySelector('#guests');
+                
+                if (citySelect && citySelect.value) {
+                    params.set('city', citySelect.value);
+                    // Синхронизируем с формой фильтров
+                    if (filtersForm) {
+                        document.getElementById('filterCity').value = citySelect.value;
+                    }
+                }
+                if (checkInInput && checkInInput.value) {
+                    params.set('checkIn', checkInInput.value);
+                    if (filtersForm) {
+                        document.getElementById('filterCheckIn').value = checkInInput.value;
+                    }
+                }
+                if (checkOutInput && checkOutInput.value) {
+                    params.set('checkOut', checkOutInput.value);
+                    if (filtersForm) {
+                        document.getElementById('filterCheckOut').value = checkOutInput.value;
+                    }
+                }
+                if (guestsSelect && guestsSelect.value) {
+                    params.set('guests', guestsSelect.value);
+                    if (filtersForm) {
+                        document.getElementById('filterGuests').value = guestsSelect.value;
+                    }
+                }
+            }
+            
+            // Добавляем параметры из формы фильтров
+            if (filtersForm) {
+                const formData = new FormData(filtersForm);
+                for (const [key, value] of formData.entries()) {
+                    if (value && value !== '' && key !== 'city' && key !== 'checkIn' && key !== 'checkOut' && key !== 'guests') {
+                        params.append(key, value);
+                    }
+                }
+            }
+            
+            const url = '/?' + params.toString();
+            
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'text/html'
+                }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.text();
+            })
+            .then(html => {
+                // Парсим HTML ответа
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Извлекаем отели
+                const newHotelsGrid = doc.getElementById('hotelsGrid');
+                const newEmptyState = doc.getElementById('emptyState');
+                const newTotalItems = doc.getElementById('totalItemsCount');
+                const newPagination = doc.querySelector('.pagination');
+                
+                // Обновляем счетчик
+                if (newTotalItems && totalItemsCount) {
+                    totalItemsCount.textContent = newTotalItems.textContent;
+                }
+                
+                // Обновляем сетку отелей
+                if (newHotelsGrid && hotelsGrid) {
+                    hotelsGrid.innerHTML = newHotelsGrid.innerHTML;
+                    hotelsGrid.style.display = 'grid';
+                } else if (hotelsGrid) {
+                    hotelsGrid.style.display = 'none';
+                }
+                
+                // Обновляем пустое состояние
+                if (newEmptyState && emptyState) {
+                    emptyState.innerHTML = newEmptyState.innerHTML;
+                    emptyState.style.display = newHotelsGrid ? 'none' : 'block';
+                } else if (emptyState) {
+                    emptyState.style.display = newHotelsGrid ? 'none' : 'block';
+                }
+                
+                // Обновляем пагинацию
+                const paginationContainer = document.getElementById('paginationContainer');
+                const newPaginationContainer = doc.getElementById('paginationContainer');
+                if (newPaginationContainer && paginationContainer) {
+                    paginationContainer.outerHTML = newPaginationContainer.outerHTML;
+                } else if (paginationContainer) {
+                    paginationContainer.style.display = newPaginationContainer ? 'block' : 'none';
+                } else if (newPaginationContainer) {
+                    hotelsGrid.parentNode.insertBefore(newPaginationContainer.cloneNode(true), hotelsGrid.nextSibling);
+                }
+                
+                // Обновляем URL без перезагрузки
+                window.history.pushState({}, '', url);
+            })
+            .catch(error => {
+                console.error('Ошибка при поиске:', error);
+                if (loadingIndicator) loadingIndicator.style.display = 'none';
+                alert('Произошла ошибка при поиске отелей. Попробуйте обновить страницу.');
+            })
+            .finally(() => {
+                if (loadingIndicator) loadingIndicator.style.display = 'none';
+            });
+        }
+        
+        // Обработка отправки формы фильтров
+        if (filtersForm) {
+            filtersForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(performSearch, 300);
+            });
+            
+            // Обработка изменений в фильтрах
+            filtersForm.addEventListener('change', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(performSearch, 500);
+            });
+            
+            // Обработка ввода в поле года
+            const yearInput = document.getElementById('minYearBuilt');
+            if (yearInput) {
+                yearInput.addEventListener('input', function() {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(performSearch, 800);
+                });
+            }
+        }
+        
+        // Функция плавного скролла к секции отелей
+        function scrollToHotels() {
+            const roomsSection = document.getElementById('rooms');
+            if (roomsSection) {
+                const headerOffset = 80; // Отступ от верха
+                const elementPosition = roomsSection.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+                
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        }
+        
+        // Обработка изменений в основной форме поиска
+        const searchForm = document.getElementById('searchForm');
+        if (searchForm) {
+            searchForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                // Обновляем скрытые поля в форме фильтров
+                const citySelect = searchForm.querySelector('#city');
+                const checkInInput = searchForm.querySelector('#checkIn');
+                const checkOutInput = searchForm.querySelector('#checkOut');
+                const guestsSelect = searchForm.querySelector('#guests');
+                
+                if (citySelect) document.getElementById('filterCity').value = citySelect.value || '';
+                if (checkInInput) document.getElementById('filterCheckIn').value = checkInInput.value || '';
+                if (checkOutInput) document.getElementById('filterCheckOut').value = checkOutInput.value || '';
+                if (guestsSelect) document.getElementById('filterGuests').value = guestsSelect.value || '';
+                
+                // Сбрасываем страницу на 0 при новом поиске
+                if (filtersForm) {
+                    filtersForm.querySelector('input[name="page"]').value = '0';
+                }
+                
+                // Выполняем поиск с параметрами из основной формы
+                performSearchWithParams();
+                
+                // Скроллим к отелям
+                setTimeout(scrollToHotels, 100);
+            });
+        }
+        
+        // Функция поиска с параметрами из основной формы
+        function performSearchWithParams() {
+            if (loadingIndicator) loadingIndicator.style.display = 'flex';
+            if (hotelsGrid) hotelsGrid.style.display = 'none';
+            if (emptyState) emptyState.style.display = 'none';
+            
+            const params = new URLSearchParams();
+            
+            // Собираем параметры из основной формы поиска
+            const searchForm = document.getElementById('searchForm');
+            if (searchForm) {
+                const citySelect = searchForm.querySelector('#city');
+                const checkInInput = searchForm.querySelector('#checkIn');
+                const checkOutInput = searchForm.querySelector('#checkOut');
+                const guestsSelect = searchForm.querySelector('#guests');
+                
+                if (citySelect && citySelect.value) {
+                    params.set('city', citySelect.value);
+                }
+                if (checkInInput && checkInInput.value) {
+                    params.set('checkIn', checkInInput.value);
+                }
+                if (checkOutInput && checkOutInput.value) {
+                    params.set('checkOut', checkOutInput.value);
+                }
+                if (guestsSelect && guestsSelect.value) {
+                    params.set('guests', guestsSelect.value);
+                }
+            }
+            
+            // Добавляем параметры из формы фильтров, если они есть
+            if (filtersForm) {
+                const formData = new FormData(filtersForm);
+                for (const [key, value] of formData.entries()) {
+                    if (value && value !== '' && key !== 'city' && key !== 'checkIn' && key !== 'checkOut' && key !== 'guests') {
+                        params.append(key, value);
+                    }
+                }
+            }
+            
+            // Устанавливаем страницу на 0
+            params.set('page', '0');
+            
+            const url = '/?' + params.toString();
+            
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'text/html'
+                }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.text();
+            })
+            .then(html => {
+                // Парсим HTML ответа
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Извлекаем отели
+                const newHotelsGrid = doc.getElementById('hotelsGrid');
+                const newEmptyState = doc.getElementById('emptyState');
+                const newTotalItems = doc.getElementById('totalItemsCount');
+                const newPaginationContainer = doc.getElementById('paginationContainer');
+                
+                // Обновляем счетчик
+                if (newTotalItems && totalItemsCount) {
+                    totalItemsCount.textContent = newTotalItems.textContent;
+                }
+                
+                // Обновляем сетку отелей
+                if (newHotelsGrid && hotelsGrid) {
+                    hotelsGrid.innerHTML = newHotelsGrid.innerHTML;
+                    hotelsGrid.style.display = 'grid';
+                } else if (hotelsGrid) {
+                    hotelsGrid.style.display = 'none';
+                }
+                
+                // Обновляем пустое состояние
+                if (newEmptyState && emptyState) {
+                    emptyState.innerHTML = newEmptyState.innerHTML;
+                    emptyState.style.display = newHotelsGrid ? 'none' : 'block';
+                } else if (emptyState) {
+                    emptyState.style.display = newHotelsGrid ? 'none' : 'block';
+                }
+                
+                // Обновляем пагинацию
+                const paginationContainer = document.getElementById('paginationContainer');
+                if (newPaginationContainer && paginationContainer) {
+                    paginationContainer.outerHTML = newPaginationContainer.outerHTML;
+                } else if (paginationContainer) {
+                    paginationContainer.style.display = newPaginationContainer ? 'block' : 'none';
+                } else if (newPaginationContainer) {
+                    
+                    const hotelsSection = document.getElementById('rooms');
+                    if (hotelsSection && hotelsGrid) {
+                        hotelsSection.insertBefore(newPaginationContainer.cloneNode(true), hotelsGrid.nextSibling);
+                    }
+                }
+                
+                // Обновляем URL без перезагрузки
+                window.history.pushState({}, '', url);
+            })
+            .catch(error => {
+                console.error('Ошибка при поиске:', error);
+                if (loadingIndicator) loadingIndicator.style.display = 'none';
+                alert('Произошла ошибка при поиске отелей. Попробуйте обновить страницу.');
+            })
+            .finally(() => {
+                if (loadingIndicator) loadingIndicator.style.display = 'none';
+            });
+        }
+        
+        // Обработка кликов по пагинации через AJAX
+        document.addEventListener('click', function(e) {
+            const paginationLink = e.target.closest('.pagination-btn');
+            if (paginationLink && !paginationLink.classList.contains('disabled')) {
+                e.preventDefault();
+                const href = paginationLink.getAttribute('href');
+                if (href) {
+                    // Извлекаем номер страницы из URL
+                    const url = new URL(href, window.location.origin);
+                    const page = url.searchParams.get('page') || '0';
+                    filtersForm.querySelector('input[name="page"]').value = page;
+                    performSearch();
+                }
+            }
+        });
+    })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Люди - Бронирование отелей</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/main.js" defer></script>
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <div class="header__inner">
+                <a class="header__logo" href="/">
+                    <span class="header__logo-mark">БО</span>
+                    <div class="header__logo-text">
+                        <h1>Бронирование отелей</h1>
+                        <span>Режим администратора</span>
+                    </div>
+                </a>
+                <div class="header__actions">
+                    <a th:href="@{/admin/bookings}" class="nav__link">Просмотр бронирований</a>
+                    <a th:href="@{/admin/hotels}" class="nav__link">Просмотр отелей</a>
+                    <a th:href="@{/home/people}" class="nav__link">Просмотр Людей</a>
+                    <a th:href="@{/home/hotels/create}" class="nav__link">Новый отель</a>
+                    <form th:action="@{/auth/logout}" method="post">
+                        <button type="submit" class="btn btn--secondary header-login__btn">
+                            Выйти
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container" style="margin-top: 50px;">
+            <!-- Сообщения об успехе/ошибке -->
+            <div th:if="${success}" class="alert alert-success" style="margin-bottom: 20px;">
+                <span th:text="${success}">Операция выполнена успешно.</span>
+            </div>
+            <div th:if="${error}" class="alert alert-error" style="margin-bottom: 20px;">
+                <span th:text="${error}">Произошла ошибка.</span>
+            </div>
+
+            <div class="people-table-container" th:if="${users != null and !users.isEmpty()}" style="margin-top: 0;">
+                <table class="people-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>Имя</th>
+                            <th>Фамилия</th>
+                            <th>Телефон</th>
+                            <th>Роли</th>
+                            <th>Активен</th>
+                            <th>Дата регистрации</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="user : ${users}">
+                            <td th:text="${user.id}"></td>
+                            <td th:text="${user.email}"></td>
+                            <td th:text="${user.firstName != null ? user.firstName : '-'}"></td>
+                            <td th:text="${user.lastName != null ? user.lastName : '-'}"></td>
+                            <td th:text="${user.phone != null ? user.phone : '-'}"></td>
+                            <td>
+                                <div class="user-roles">
+                                    <span th:each="role : ${user.roles}" 
+                                          class="role-badge"
+                                          th:text="${#strings.replace(role.name.name(), 'ROLE_', '')}">
+                                        ROLE
+                                    </span>
+                                    <span th:if="${user.roles == null or user.roles.isEmpty()}" class="no-role">-</span>
+                                </div>
+                            </td>
+                            <td th:switch="${user.isActive()}">
+                                <span class="admin-table__badge admin-table__badge--active" 
+                                      th:case="true"
+                                      th:text="'Да'">Да</span>
+                                <span class="admin-table__badge admin-table__badge--inactive" 
+                                      th:case="false"
+                                      th:text="'Нет'">Нет</span>
+                            </td>
+                            <td th:text="${user.createdAt != null ? #temporals.format(user.createdAt, 'dd.MM.yyyy HH:mm') : '-'}"></td>
+                            <td>
+                                <div class="table-actions">
+                                    <form method="post" th:action="@{/home/people/{id}/delete(id=${user.id})}" style="display: inline;">
+                                        <button type="submit" 
+                                                class="btn btn--small btn--danger" 
+                                                th:data-user-email="${user.email}"
+                                                onclick="return confirm('Вы уверены, что хотите удалить пользователя ' + this.getAttribute('data-user-email') + '? Это действие нельзя отменить.');">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty-state" th:if="${users == null or users.isEmpty()}">
+                <div class="empty-state__icon">👤</div>
+                <h3 class="empty-state__title">Пользователи не найдены</h3>
+                <p class="empty-state__text">Пока нет зарегистрированных пользователей.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__inner">
+                <div class="footer__section">
+                    <h4>Бронирование отелей</h4>
+                    <p>Лучший выбор для бронирования отелей</p>
+                </div>
+                <div class="footer__section">
+                    <h4>Навигация</h4>
+                    <ul>
+                        <li><a th:href="@{/home/hotels}">Отели</a></li>
+                        <li><a th:href="@{/home/people}">Люди</a></li>
+                    </ul>
+                </div>
+                <div class="footer__section">
+                    <h4>Контакты</h4>
+                    <p>Email: info@hotels.ru</p>
+                    <p>Телефон: +7 (999) 123-45-67</p>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+
+</body>
+</html>
+

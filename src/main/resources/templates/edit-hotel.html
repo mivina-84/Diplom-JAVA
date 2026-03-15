@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактировать отель - Бронирование отелей</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/main.js" defer></script>
+    <script src="/js/city-autocomplete.js" defer></script>
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <div class="header__inner">
+                <a class="header__logo" href="/">
+                    <span class="header__logo-mark">БО</span>
+                    <div class="header__logo-text">
+                        <h1>Бронирование отелей</h1>
+                    </div>
+                </a>
+                <nav class="header__nav">
+                    <a th:href="@{/admin/hotels}" class="nav__link">Отели</a>
+                    <a th:href="@{/home/people}" class="nav__link">Люди</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="form-page">
+                <div class="form-page__header">
+                    <h2>Редактировать отель</h2>
+                    <p>Измените данные об отеле</p>
+                </div>
+
+                <div class="form-page__content">
+                    <form method="post" th:action="@{/home/hotels/{id}/update(id=${hotel.id})}" class="hotel-form-page" id="hotelEditForm" th:object="${hotel}">
+                        <div class="form-group">
+                            <label for="name">Название отеля *</label>
+                            <input type="text" id="name" name="name" class="form-input" th:field="*{name}" required 
+                                   minlength="2" maxlength="50" 
+                                   placeholder="Введите название отеля">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('name')}" th:errors="*{name}"></span>
+                        </div>
+                        
+                        <div class="form-group form-group--city">
+                            <label for="city">Город *</label>
+                            <input type="text" id="city" name="city" class="form-input" th:field="*{city}" required 
+                                   minlength="2" maxlength="100" 
+                                   placeholder="Начните вводить город — появятся подсказки"
+                                   autocomplete="off">
+                            <span class="form-hint">Список городов России; можно выбрать из подсказок или ввести свой вариант</span>
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('city')}" th:errors="*{city}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="address">Адрес *</label>
+                            <input type="text" id="address" name="address" class="form-input" th:field="*{address}" required 
+                                   minlength="2" maxlength="100" 
+                                   placeholder="Введите адрес">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('address')}" th:errors="*{address}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="phone">Телефон *</label>
+                            <input type="text" id="phone" name="phone" class="form-input" th:field="*{phone}" required 
+                                   maxlength="50"
+                                   placeholder="+7 (___) ___-__-__">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="price">Цена за ночь (₽) *</label>
+                            <input type="number" id="price" name="price" class="form-input" th:field="*{price}" required 
+                                   min="1" 
+                                   placeholder="Введите цену">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('price')}" th:errors="*{price}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="roomsCount">Количество номеров *</label>
+                            <input type="number" id="roomsCount" name="roomsCount" class="form-input" th:field="*{roomsCount}" required 
+                                   min="1" 
+                                   placeholder="Введите количество номеров">
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('roomsCount')}" th:errors="*{roomsCount}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="description">Описание</label>
+                            <textarea id="description" name="description" class="form-input" th:field="*{description}" 
+                                      rows="5" 
+                                      placeholder="Введите описание отеля"></textarea>
+                            <span class="form-error" th:if="${#fields != null and #fields.hasErrors('description')}" th:errors="*{description}"></span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="active">Активность</label>
+                            <select id="active" name="active" class="form-input">
+                                <option value="true" th:selected="*{active}">Да</option>
+                                <option value="false" th:selected="*{!active}">Нет</option>
+                            </select>
+                            <span class="form-hint">Активные отели отображаются в поиске на главной странице</span>
+                        </div>
+                        
+                        <div class="form-group" th:if="${error != null}">
+                            <span class="form-error" th:text="${error}"></span>
+                        </div>
+                        
+                        <div class="form-page__actions">
+                            <button type="submit" class="btn btn--primary">Сохранить изменения</button>
+                            <a th:href="@{/home/hotels/{id}(id=${hotel.id})}" class="btn btn--secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__inner">
+                <div class="footer__section">
+                    <h4>Бронирование отелей</h4>
+                    <p>Лучший выбор для бронирования отелей</p>
+                </div>
+                <div class="footer__section">
+                    <h4>Навигация</h4>
+                    <ul>
+                        <li><a th:href="@{/admin/hotels}">Отели</a></li>
+                        <li><a th:href="@{/home/people}">Люди</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>
+

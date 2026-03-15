@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поиск отелей</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="header__inner">
+            <a class="header__logo" href="/">
+                <span class="header__logo-mark">БО</span>
+                <div class="header__logo-text">
+                    <h1>Бронирование отелей</h1>
+                    <span>Результаты поиска</span>
+                </div>
+            </a>
+            <nav class="header__nav">
+                <a th:href="@{/}" class="nav__link">Главная</a>
+            </nav>
+        </div>
+    </div>
+</header>
+
+<main class="main">
+    <div class="container">
+        <div class="search-results-layout">
+            <!-- Левая колонка: фильтры -->
+            <aside class="filters-sidebar">
+                <form id="filtersForm" class="filters-form" method="get" th:action="@{/hotels/search}">
+                    <input type="hidden" name="page" th:value="${currentPage}">
+
+                    <div class="filter-section">
+                        <h3 class="filter-section__title">Поиск по городу</h3>
+                        <div class="form-group">
+                            <label for="cityFilter">Город</label>
+                            <select id="cityFilter" name="city" class="filter-select">
+                                <option value="" th:selected="${selectedCity == null}">Все города</option>
+                                <option th:each="c : ${cities}"
+                                        th:value="${c}"
+                                        th:text="${c}"
+                                        th:selected="${selectedCity != null and selectedCity == c}">
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <h3 class="filter-section__title">Сортировка</h3>
+                        <div class="results-sort">
+                            <label for="sortBy">Поле:</label>
+                            <select id="sortBy" name="sortBy" class="filter-select">
+                                <option value="name" th:selected="${sortBy == null or sortBy == 'name'}">Имя</option>
+                                <option value="starRating" th:selected="${sortBy == 'starRating'}">Звёзды</option>
+                                <option value="address" th:selected="${sortBy == 'address'}">Адрес</option>
+                                <option value="city" th:selected="${sortBy == 'city'}">Город</option>
+                            </select>
+
+                            <select id="sortDir" name="sortDir" class="filter-select">
+                                <option value="asc" th:selected="${sortDir == null or sortDir == 'asc'}">По возрастанию</option>
+                                <option value="desc" th:selected="${sortDir == 'desc'}">По убыванию</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn--primary filter-submit">Применить</button>
+                </form>
+            </aside>
+
+            <!-- Правая колонка: результаты -->
+            <section class="results-panel">
+                <div class="results-header">
+                    <h2 class="results-title">Найдено отелей: <span th:text="${totalItems}">0</span></h2>
+                </div>
+
+                <div class="hotels-grid" th:if="${hotels != null and !hotels.isEmpty()}">
+                    <div class="hotel-card" th:each="hotel : ${hotels}">
+                        <a class="hotel-card__link"
+                           th:href="@{/home/hotels/{id}(id=${hotel.id})}">
+                            <div class="hotel-card__image"
+                                 th:classappend="${hotel.mainImageUrl} != null ? ' has-photo' : ''"
+                                 th:style="${hotel.mainImageUrl} != null ? 'background-image: url(' + ${hotel.mainImageUrl} + ');' : null">
+                                <div class="hotel-card__placeholder" th:if="${hotel.mainImageUrl} == null">
+                                    <span>🏨</span>
+                                </div>
+                                <span class="hotel-card__badge" th:if="${hotel.city != null}"
+                                      th:text="${hotel.city}">Город</span>
+                            </div>
+                            <div class="hotel-card__content">
+                                <h3 class="hotel-card__name" th:text="${hotel.name}">Название отеля</h3>
+                                <div class="hotel-card__location">
+                                    <span class="location-icon">📍</span>
+                                    <span th:text="${hotel.city}">Город</span>
+                                </div>
+                                <div class="hotel-card__address" th:text="${hotel.address}">
+                                    Адрес отеля
+                                </div>
+                                <div class="hotel-card__footer">
+                                    <div class="hotel-card__price" th:if="${hotel.price != null}">
+                                        <span class="price-value" th:text="${hotel.price}">3500</span>
+                                        <span class="price-currency">₽</span>
+                                        <span class="price-period">/ ночь</span>
+                                    </div>
+                                    <span class="hotel-card__cta">Подробнее</span>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="empty-state"
+                     th:if="${hotels == null or hotels.isEmpty()}">
+                    <div class="empty-state__icon">🏨</div>
+                    <h3 class="empty-state__title">Отели не найдены</h3>
+                    <p class="empty-state__text">
+                        Попробуйте изменить параметры поиска или выбрать другой город.
+                    </p>
+                </div>
+
+                <!-- Пагинация -->
+                <div class="pagination"
+                     th:if="${totalPages != null and totalPages > 1}">
+                    <a th:href="@{/hotels/search(page=${currentPage > 0 ? currentPage - 1 : 0},
+                                                 size=${size},
+                                                 city=${selectedCity},
+                                                 sortBy=${sortBy},
+                                                 sortDir=${sortDir})}"
+                       class="pagination-btn pagination-prev"
+                       th:classappend="${currentPage == 0} ? ' disabled'">
+                        ‹
+                    </a>
+
+                    <span class="pagination-current">
+                        Страница <strong th:text="${currentPage + 1}">1</strong>
+                        из <strong th:text="${totalPages}">1</strong>
+                    </span>
+
+                    <a th:href="@{/hotels/search(page=${currentPage < totalPages - 1 ? currentPage + 1 : totalPages - 1},
+                                                 size=${size},
+                                                 city=${selectedCity},
+                                                 sortBy=${sortBy},
+                                                 sortDir=${sortDir})}"
+                       class="pagination-btn pagination-next"
+                       th:classappend="${currentPage >= totalPages - 1} ? ' disabled'">
+                        ›
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer__inner">
+            <div class="footer__section">
+                <h4>Бронирование отелей</h4>
+                <p>Лучший выбор для бронирования отелей</p>
+            </div>
+        </div>
+        <div class="footer__bottom">
+            <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
+
+

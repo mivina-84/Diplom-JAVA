@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отмена бронирования</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="header__inner">
+            <a class="header__logo" href="/">
+                <span class="header__logo-mark">БО</span>
+                <div class="header__logo-text">
+                    <h1>Бронирование отелей</h1>
+                    <span>Отмена бронирования</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="main">
+    <div class="container">
+        <div class="form-page">
+            <div class="form-page__header">
+                <h2>Причина отмены бронирования</h2>
+                <p>
+                    Укажите, пожалуйста, причину отмены — это поможет улучшить сервис.
+                </p>
+            </div>
+            <div class="form-page__content">
+                <div class="booking-dates-info" th:if="${booking != null}">
+                    <p class="booking-dates-text">
+                        Отель:
+                        <span th:text="${booking.hotel != null ? booking.hotel.name : '—'}">Отель</span><br/>
+                        Даты:
+                        <span th:text="${#temporals.format(booking.checkInDate, 'dd.MM.yyyy')}">01.01.2026</span>
+                        —
+                        <span th:text="${#temporals.format(booking.checkOutDate, 'dd.MM.yyyy')}">05.01.2026</span>
+                    </p>
+                </div>
+
+                <form th:action="@{/user/bookings/{id}/cancel(id=${booking.id})}" method="post" class="hotel-form-page">
+                    <div class="form-group">
+                        <label for="reason">Причина отмены</label>
+                        <textarea id="reason"
+                                  name="reason"
+                                  class="form-input"
+                                  rows="4"
+                                  placeholder="Например: изменились планы, нашёл другой отель и т.п."></textarea>
+                    </div>
+
+                    <div class="form-page__actions">
+                        <button type="submit" class="btn btn--danger">Отменить бронирование</button>
+                        <a th:href="@{/user/bookings}" class="btn btn--secondary">Назад</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer__inner">
+            <div class="footer__section">
+                <h4>Бронирование отелей</h4>
+                <p>Лучший выбор для бронирования отелей</p>
+            </div>
+        </div>
+        <div class="footer__bottom">
+            <p>&copy; 2026 Бронирование отелей. Все права защищены.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
+
+
